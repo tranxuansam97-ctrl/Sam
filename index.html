@@ -87,11 +87,8 @@ button.g{background:transparent;color:var(--ink);border-color:var(--line);font-w
 </div>
 
 <h2 style="margin-top:14px">1. Khung giao dịch</h2>
-<div class="row">
-<label class="f">Khung xu hướng lớn<select id="tfH"><option>Tuần</option><option selected>Ngày</option><option>6h</option><option>90p</option><option>22p</option></select></label>
-<label class="f">Khung xác nhận<select id="tfM"><option>Tuần</option><option>Ngày</option><option selected>6h</option><option>90p</option><option>22p</option></select></label>
-<label class="f">Khung vào lệnh<select id="tfL"><option>Tuần</option><option>Ngày</option><option>6h</option><option selected>90p</option><option>22p</option></select></label>
-</div>
+<div class="row"><label class="f">Khung vào lệnh<select id="tfL"><option>22p</option><option selected>90p</option><option>6h</option><option>Ngày</option><option>Tuần</option></select></label></div>
+<p class="hint">Các khung lớn hơn khung vào lệnh sẽ hiện ở mục Xu hướng bên dưới để bạn tick khung nào cùng chiều.</p>
 
 <h2 style="margin-top:14px">2. Công thức: chấm điểm setup</h2>
 <div id="crits"></div>
@@ -137,7 +134,7 @@ button.g{background:transparent;color:var(--ink);border-color:var(--line);font-w
 <span>Lãi TP1</span><b id="p1">–</b>
 <span>Lãi TP2</span><b id="p2">–</b>
 </div>
-<p class="hint" style="margin-top:10px">Vào lệnh khi tổng điểm từ 80 và đủ 3 điều kiện bắt buộc: có cấu trúc xác nhận, SL rõ ràng, rủi ro trong mức chịu lỗ.</p>
+<p class="hint" style="margin-top:10px">Vào lệnh khi tổng điểm từ 80 và đủ điều kiện bắt buộc: có cấu trúc xác nhận, SL rõ ràng, rủi ro trong mức chịu lỗ, R:R từ 1:3.</p>
 </div>
 </aside>
 </div>
@@ -149,18 +146,18 @@ button.g{background:transparent;color:var(--ink);border-color:var(--line);font-w
 </div>
 
 <script>
+var TF=['22p','90p','6h','Ngày','Tuần','Tháng'];
 var CR=[
-{k:'trend',n:'Xu hướng và cấu trúc',max:35,h:'Xu hướng lớn cùng chiều, kèm cấu trúc xác nhận tại điểm vào lệnh',it:[
-['t1','Khung lớn cùng chiều lệnh',10],['t2','Khung trung gian cùng chiều',6],['t3','Không đi ngược vùng cản hoặc hỗ trợ lớn',5],
-['s1','Có cấu trúc xác nhận (phá cấu trúc, nến xác nhận, retest)',14]]},
-{k:'range',n:'Biên độ và rủi ro',max:35,h:'Còn đủ không gian để nhồi hoặc giữ lệnh, và điểm sai, rủi ro rõ ràng',it:[
-['r1','Còn khoảng trống tới cản kế tiếp từ 3R',6],['r2','Có chỗ nhồi lệnh khi giá đi đúng hướng',4],['r3','Có thể giữ lệnh dài hạn (xu hướng chưa kiệt sức)',3],
-['s2','SL đặt theo cấu trúc, điểm sai rõ ràng',9],['s3','R:R tới TP1 từ 1:2',8,'auto'],['s4','Rủi ro thực tế không vượt mức chịu lỗ',5,'auto']]},
-{k:'wave',n:'Sóng',max:15,h:'Giá đang ở vị trí nào trong nhịp sóng',it:[
-['w1','Đúng vị trí sóng (kết thúc điều chỉnh hoặc bắt đầu sóng đẩy)',8],['w2','Cấu trúc sóng rõ ràng, đếm sóng không mơ hồ',7]]},
-{k:'time',n:'Thời gian',max:15,h:'Vùng giá đã đến thời điểm thích hợp chưa',it:[
-['m1','Đã đủ thời gian tích lũy hoặc điều chỉnh',8],['m2','Phiên giao dịch phù hợp, không sát tin mạnh',7]]}
+{k:'trend',n:'Xu hướng',max:35,h:'Càng nhiều khung lớn hơn khung vào lệnh đồng pha thì điểm càng cao (tối đa 25đ), cộng cấu trúc xác nhận (10đ)'},
+{k:'range',n:'Biên độ',max:30,h:'R:R càng lớn điểm càng cao, tối thiểu 1:3 (tối đa 20đ), cộng SL rõ ràng và rủi ro trong mức chịu lỗ (10đ)'},
+{k:'wave',n:'Sóng',max:20,h:'Sóng 3 điểm cao nhất, kế đó sóng 5, thấp nhất là sóng 1'},
+{k:'time',n:'Thời gian',max:15,h:'Thời gian còn tiếp diễn được không, mỗi ý 5đ'}
 ];
+var WAVES=[['','Chưa chọn',0],['3','Sóng 3',20],['5','Sóng 5',13],['1','Sóng 1',7],['x','Sóng điều chỉnh (2, 4, A, B, C) hoặc không rõ',0]];
+var TIMEI=[['m1','Thời gian còn có thể tiếp diễn (xu hướng chưa kéo dài quá lâu)',5],['m2','Thời gian điều chỉnh của sóng trước đã đủ',5],['m3','Các khung lớn hơn không ở vùng thời gian nguy hiểm',5]];
+function higher(){return TF.slice(TF.indexOf($('tfL').value)+1)}
+function rrPts(r){if(r==null||r<3)return 0;if(r>=7)return 20;if(r>=5)return 17;if(r>=4)return 14;return 10}
+function waveTxt(w){return w==='x'?'Sóng điều chỉnh':(w?'Sóng '+w:'')}
 var KEY='fxjournal_v1',trades=[],$=function(i){return document.getElementById(i)};
 try{trades=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){trades=[]}
 var DB=null,UID=null,synced={};
@@ -182,14 +179,23 @@ sync();stats();list();setSync('Đã đồng bộ với tài khoản Claude của
 function num(i){var v=parseFloat($(i).value);return isNaN(v)?null:v}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
+function chk(id,label,pts,auto){return '<label class="chk'+(auto?' auto':'')+'"><input type="checkbox" data-id="'+id+'"'+(auto?' disabled':'')+'><span>'+label+(auto?'<span class="tag">tự tính</span>':'')+'</span><em>'+pts+'đ</em></label>'}
 function buildCrits(){
-$('crits').innerHTML=CR.map(function(c){return '<div class="crit"><div class="ch"><b>'+c.n+'</b><span id="cs_'+c.k+'">0/'+c.max+'</span></div><div class="hint">'+c.h+'</div>'+
-c.it.map(function(x){var a=x[3]==='auto';return '<label class="chk'+(a?' auto':'')+'"><input type="checkbox" data-id="'+x[0]+'"'+(a?' disabled':'')+'><span>'+x[1]+(a?'<span class="tag">tự tính</span>':'')+'</span><em>'+x[2]+'đ</em></label>'}).join('')+'</div>'}).join('')}
+var body={trend:'<div id="alignBox"></div>'+chk('s1','Có cấu trúc xác nhận (phá cấu trúc, nến xác nhận, retest)',10),
+range:'<div class="chk auto"><span>R:R dùng chấm điểm (ưu tiên TP2): <b id="rrUse">–</b></span><em id="rrPts">0/20đ</em></div><div class="hint">1:3 được 10đ, 1:4 được 14đ, 1:5 được 17đ, từ 1:7 được 20đ. Dưới 1:3 được 0đ và không đủ điều kiện vào lệnh.</div>'+chk('s2','SL đặt theo cấu trúc, điểm sai rõ ràng',6)+chk('s4','Rủi ro thực tế không vượt mức chịu lỗ',4,1),
+wave:'<select id="wave">'+WAVES.map(function(w){return '<option value="'+w[0]+'">'+w[1]+(w[2]?' ('+w[2]+'đ)':'')+'</option>'}).join('')+'</select>',
+time:TIMEI.map(function(x){return chk(x[0],x[1],x[2])}).join('')};
+$('crits').innerHTML=CR.map(function(c){return '<div class="crit"><div class="ch"><b>'+c.n+'</b><span id="cs_'+c.k+'">0/'+c.max+'</span></div><div class="hint">'+c.h+'</div>'+body[c.k]+'</div>'}).join('')}
+var lastTf=null,alignState={};
+function buildAlign(){var tf=$('tfL').value;
+document.querySelectorAll('#crits input[data-f]').forEach(function(b){alignState[b.dataset.f]=b.checked});
+if(tf===lastTf)return;lastTf=tf;var hs=higher();
+$('alignBox').innerHTML=hs.length?hs.map(function(f){return '<label class="chk"><input type="checkbox" data-f="'+f+'"'+(alignState[f]?' checked':'')+'><span>Khung '+f+' cùng chiều lệnh</span><em>'+(25/hs.length).toFixed(1)+'đ</em></label>'}).join(''):'<div class="hint">Tháng là khung lớn nhất, không còn khung cao hơn để so.</div>'}
 
 function calc(){
 var e=num('entry'),s=num('sl'),t1=num('tp1'),t2=num('tp2'),bal=num('bal'),mr=num('maxRisk'),rk=num('risk'),dir=$('dir').value;
 var d=(e!=null&&s!=null)?Math.abs(e-s):null;
-function rr(t){if(d==null||d===0||t==null)return null;var ok=dir==='buy'?(t>e&&s<e):(t<e&&s>e);if(!ok)return null;return Math.abs(t-e)/d}
+function rr(t){if(d==null||d===0||t==null)return null;var ok=dir==='buy'?(t>e&&s<e):(t<e&&s>e);if(!ok)return null;return Math.round(Math.abs(t-e)/d*100)/100}
 var r1=rr(t1),r2=rr(t2);
 $('rr1').textContent=r1==null?'–':'1 : '+r1.toFixed(2);
 $('rr2').textContent=r2==null?'–':'1 : '+r2.toFixed(2);
@@ -197,23 +203,27 @@ var usd=(bal!=null&&rk!=null)?bal*rk/100:null;
 $('riskUsd').textContent=usd==null?'–':'$'+usd.toFixed(2);
 $('p1').textContent=(usd!=null&&r1!=null)?'+$'+(usd*r1).toFixed(2):'–';
 $('p2').textContent=(usd!=null&&r2!=null)?'+$'+(usd*r2).toFixed(2):'–';
-var auto={s3:r1!=null&&r1>=2,s4:e!=null&&s!=null&&rk!=null&&mr!=null&&rk>0&&rk<=mr};
-document.querySelectorAll('input[data-id="s3"],input[data-id="s4"]').forEach(function(b){b.checked=auto[b.dataset.id]});
-return{r1:r1,r2:r2,usd:usd}}
+var auto={s4:e!=null&&s!=null&&rk!=null&&mr!=null&&rk>0&&rk<=mr};
+document.querySelectorAll('input[data-id="s4"]').forEach(function(b){b.checked=auto[b.dataset.id]});
+var rr=r2!=null?r2:r1;$('rrUse').textContent=rr==null?'–':'1 : '+rr.toFixed(2)+(r2!=null?' (theo TP2)':' (theo TP1)');$('rrPts').textContent=rrPts(rr)+'/20đ'+(rr!=null&&rr<3?' · chưa đạt 1:3':'');
+return{r1:r1,r2:r2,usd:usd,rr:rr}}
 
-function score(){
-var checked={};document.querySelectorAll('#crits input[data-id]').forEach(function(b){if(b.checked)checked[b.dataset.id]=1});
-var tot=0,parts={};
-CR.forEach(function(c){var p=0;c.it.forEach(function(x){if(checked[x[0]])p+=x[2]});parts[c.k]=p;tot+=p});
-var gate=!!(checked.s1&&checked.s2&&checked.s4),cls,txt;
+function score(c){
+var ck={};document.querySelectorAll('#crits input[data-id]').forEach(function(b){if(b.checked)ck[b.dataset.id]=1});
+var hs=higher(),al=[];document.querySelectorAll('#crits input[data-f]').forEach(function(b){if(b.checked)al.push(b.dataset.f)});
+var p={trend:(hs.length?25*al.length/hs.length:0)+(ck.s1?10:0),range:rrPts(c.rr)+(ck.s2?6:0)+(ck.s4?4:0),wave:0,time:(ck.m1?5:0)+(ck.m2?5:0)+(ck.m3?5:0)};
+var wv=$('wave').value;WAVES.forEach(function(w){if(w[0]===wv)p.wave=w[2]});
+var tot=0;Object.keys(p).forEach(function(k){p[k]=Math.round(p[k]*10)/10;tot+=p[k]});tot=Math.round(tot);
+var miss=[];if(!ck.s1)miss.push('chưa có cấu trúc xác nhận');if(!ck.s2)miss.push('SL chưa rõ ràng');if(!ck.s4)miss.push('rủi ro chưa nằm trong mức chịu lỗ');if(c.rr==null||c.rr<3)miss.push('R:R chưa đạt 1:3');
+var gate=!miss.length,cls,txt;
 if(tot>=80&&gate){cls='ok';txt='An toàn: đủ điều kiện vào lệnh'}
 else if(tot>=65&&gate){cls='warn';txt='Chấp nhận được: giảm khối lượng, chờ thêm xác nhận'}
-else if(!gate){cls='bad';txt='Không vào: thiếu cấu trúc xác nhận, SL rõ ràng hoặc rủi ro vượt mức chịu lỗ'}
+else if(!gate){cls='bad';txt='Không vào: '+miss.join(', ')}
 else{cls='bad';txt='Không vào: setup chưa đủ lợi thế'}
-return{tot:tot,parts:parts,cls:cls,txt:txt,gate:gate,ids:Object.keys(checked)}}
+return{tot:tot,parts:p,cls:cls,txt:txt,gate:gate,al:al,hs:hs.length,wave:wv,ids:Object.keys(ck)}}
 
 function render(){
-var c=calc(),s=score();
+buildAlign();var c=calc(),s=score(c);
 $('sc').textContent=s.tot;$('scoreBox').className='score '+s.cls;$('verdict').textContent=s.txt;
 CR.forEach(function(x){$('cs_'+x.k).textContent=s.parts[x.k]+'/'+x.max});
 $('bars').innerHTML=CR.map(function(x){return '<div class="bar">'+x.n+' <b style="float:right;font-variant-numeric:tabular-nums">'+s.parts[x.k]+'/'+x.max+'</b><div class="t"><i style="width:'+(s.parts[x.k]/x.max*100)+'%"></i></div></div>'}).join('')}
@@ -231,7 +241,7 @@ $('list').innerHTML=trades.map(function(t,i){
 var g=t.gate!==undefined?t.gate:(t.sPts>=21);var cls=t.score>=80&&g?'ok':(t.score>=65&&g?'warn':'bad');
 var r=t.res?'<span class="res '+t.res+'">'+({w:'Thắng',l:'Thua',b:'Hòa vốn'}[t.res])+' '+(t.rReal>0?'+':'')+t.rReal+'R</span>':'<span class="res">Đang mở</span>';
 return '<div class="tr '+cls+'"><div class="th"><b>'+esc(t.pair||'?')+' · '+(t.dir==='buy'?'Mua':'Bán')+'</b><span>'+r+'</span></div>'+
-'<div class="meta">'+esc(t.date)+' · '+esc(t.tfH)+' / '+esc(t.tfM)+' / '+esc(t.tfL)+' · Điểm '+t.score+'/100 · Vào '+esc(t.entry)+' · SL '+esc(t.sl)+' · TP1 '+esc(t.tp1)+' · TP2 '+esc(t.tp2)+' · R:R '+esc(t.rr1)+' · Rủi ro '+esc(t.risk)+'%</div>'+
+'<div class="meta">'+esc(t.date)+' · '+(t.tfH?esc(t.tfH)+' / '+esc(t.tfM)+' / '+esc(t.tfL):'Vào '+esc(t.tfL)+' · Đồng pha '+(t.aligned?t.aligned.length:0)+'/'+(t.alignOf||0)+(t.wave?' · '+waveTxt(t.wave):''))+' · Điểm '+t.score+'/100 · Vào '+esc(t.entry)+' · SL '+esc(t.sl)+' · TP1 '+esc(t.tp1)+' · TP2 '+esc(t.tp2)+' · R:R '+esc(t.rr1)+' · Rủi ro '+esc(t.risk)+'%</div>'+
 (t.slWhy?'<p><i>Lý do SL:</i> '+esc(t.slWhy)+'</p>':'')+
 '<p><i>Tâm lý:</i> '+esc(t.mood)+(t.moodNote?'. '+esc(t.moodNote):'')+'</p>'+
 (t.failPlan?'<p><i>Nếu thất bại:</i> '+esc(t.failPlan)+'</p>':'')+
@@ -251,22 +261,22 @@ else if(b.dataset.del!=null){var i=+b.dataset.del;
 if(b.dataset.armed){trades.splice(i,1);persist();stats();list()}else{b.dataset.armed=1;b.textContent='Bấm lần nữa để xóa'}}});
 
 $('save').onclick=function(){
-var c=calc(),s=score();
+var c=calc(),s=score(c);
 if(!$('pair').value.trim()){$('msg').textContent='Nhập cặp tiền trước khi lưu.';return}
 if(num('entry')==null||num('sl')==null){$('msg').textContent='Nhập giá vào và SL để xác định rủi ro.';return}
-trades.unshift({date:$('date').value,pair:$('pair').value.trim().toUpperCase(),dir:$('dir').value,tfH:$('tfH').value,tfM:$('tfM').value,tfL:$('tfL').value,
+trades.unshift({date:$('date').value,pair:$('pair').value.trim().toUpperCase(),dir:$('dir').value,tfL:$('tfL').value,aligned:s.al,alignOf:s.hs,wave:s.wave,
 checks:s.ids,score:s.tot,gate:s.gate,parts:s.parts,entry:$('entry').value,sl:$('sl').value,slWhy:$('slWhy').value,tp1:$('tp1').value||'–',tp2:$('tp2').value||'–',
 rr1:c.r1==null?'–':'1:'+c.r1.toFixed(2),rr2:c.r2==null?'–':'1:'+c.r2.toFixed(2),bal:$('bal').value,maxRisk:$('maxRisk').value,risk:$('risk').value,
 mood:$('mood').value,moodNote:$('moodNote').value,failPlan:$('failPlan').value,res:'',rReal:null,lesson:'',plan:''});
 persist();stats();list();clearForm();$('msg').textContent='Đã lưu lệnh. Khi đóng lệnh, cập nhật kết quả ở danh sách bên dưới.'};
 function clearForm(){['pair','entry','sl','tp1','tp2','slWhy','moodNote','failPlan'].forEach(function(i){$(i).value=''});
-document.querySelectorAll('#crits input[data-id]').forEach(function(b){b.checked=false});render()}
+document.querySelectorAll('#crits input[data-id],#crits input[data-f]').forEach(function(b){b.checked=false});alignState={};$('wave').value='';render()}
 $('reset').onclick=function(){clearForm();$('msg').textContent=''};
 
 function dl(name,txt,type){var a=document.createElement('a');a.href='data:'+type+';charset=utf-8,'+encodeURIComponent(txt);a.download=name;document.body.appendChild(a);a.click();a.remove()}
 $('csv').onclick=function(){
-var h=['Ngày','Cặp','Hướng','Khung lớn','Khung xác nhận','Khung vào','Điểm','Xu hướng (gồm cấu trúc)','Biên độ (gồm rủi ro)','Sóng','Thời gian','Vào','SL','TP1','TP2','R:R TP1','Rủi ro %','Tâm lý','Ghi chú tâm lý','Nếu thất bại','Kết quả','R thực tế','Theo kế hoạch','Bài học'];
-var rows=trades.map(function(t){return [t.date,t.pair,t.dir,t.tfH,t.tfM,t.tfL,t.score,t.parts.trend,t.parts.range,t.parts.wave,(t.parts.time!=null?t.parts.time:''),t.entry,t.sl,t.tp1,t.tp2,t.rr1,t.risk,t.mood,t.moodNote,t.failPlan,t.res,t.rReal,t.plan,t.lesson]});
+var h=['Ngày','Cặp','Hướng','Khung vào','Đồng pha','Loại sóng','Điểm','Điểm xu hướng','Điểm biên độ','Điểm sóng','Điểm thời gian','Vào','SL','TP1','TP2','R:R TP1','Rủi ro %','Tâm lý','Ghi chú tâm lý','Nếu thất bại','Kết quả','R thực tế','Theo kế hoạch','Bài học'];
+var rows=trades.map(function(t){return [t.date,t.pair,t.dir,t.tfL,(t.aligned?t.aligned.length+'/'+t.alignOf:''),t.wave,t.score,t.parts.trend,t.parts.range,t.parts.wave,(t.parts.time!=null?t.parts.time:''),t.entry,t.sl,t.tp1,t.tp2,t.rr1,t.risk,t.mood,t.moodNote,t.failPlan,t.res,t.rReal,t.plan,t.lesson]});
 var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'};
 dl('nhat-ky-fx.csv','\ufeff'+[h].concat(rows).map(function(r){return r.map(q).join(',')}).join('\n'),'text/csv')};
 $('jsonb').onclick=function(){dl('nhat-ky-fx.json',JSON.stringify(trades,null,1),'application/json')};
